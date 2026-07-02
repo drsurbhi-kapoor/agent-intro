@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My AI Agent</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 800px;
+      padding: 20px 24px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    header h1 {
+      font-size: 1.3rem;
+      background: linear-gradient(90deg, #7c3aed, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p { font-size: 0.75rem; color: #666; margin-top: 2px; }
+
+    /* Reset button */
+    #resetBtn {
+      background: #1e1e2e;
+      border: 1px solid #333;
+      color: #aaa;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    #resetBtn:hover { border-color: #7c3aed; color: #fff; }
+
+    /* ── Tools badges ── */
+    .tools-bar {
+      width: 100%;
+      max-width: 800px;
+      padding: 10px 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    .tool-badge {
+      background: #1e1e2e;
+      border: 1px solid #2a2a3e;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 0.7rem;
+      color: #888;
+    }
+
+    /* ── Chat area ── */
+    #chat {
+      width: 100%;
+      max-width: 800px;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Message bubbles */
+    .msg {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+    .msg.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .msg.user .avatar { background: #3b82f6; }
+    .msg.agent .avatar { background: #7c3aed; }
+
+    .bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user .bubble {
+      background: #1d4ed8;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.agent .bubble {
+      background: #1e1e2e;
+      border: 1px solid #2a2a3e;
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Tool usage shown inside agent bubble */
+    .tool-used {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #0f0f1a;
+      border-left: 3px solid #7c3aed;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      color: #888;
+    }
+    .tool-used span { color: #a78bfa; font-weight: 600; }
+
+    /* Loading dots */
+    .loading .bubble {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 16px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      background: #7c3aed;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ── Input area ── */
+    .input-area {
+      width: 100%;
+      max-width: 800px;
+      padding: 16px 24px 24px;
+      display: flex;
+      gap: 10px;
+    }
+    #userInput {
+      flex: 1;
+      background: #1e1e2e;
+      border: 1px solid #2a2a3e;
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #e0e0e0;
+      font-size: 0.9rem;
+      outline: none;
+      resize: none;
+      min-height: 48px;
+      max-height: 120px;
+      transition: border-color 0.2s;
+    }
+    #userInput:focus { border-color: #7c3aed; }
+    #userInput::placeholder { color: #555; }
+
+    #sendBtn {
+      background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      border: none;
+      border-radius: 12px;
+      width: 48px;
+      height: 48px;
+      cursor: pointer;
+      color: white;
+      font-size: 1.2rem;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+    }
+    #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #sendBtn:hover:not(:disabled) { opacity: 0.85; }
+
+    /* Welcome message */
+    .welcome {
+      text-align: center;
+      color: #444;
+      margin: auto;
+      padding: 40px 20px;
+    }
+    .welcome h2 { font-size: 1.5rem; color: #666; margin-bottom: 8px; }
+    .welcome p { font-size: 0.85rem; }
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .suggestion {
+      background: #1e1e2e;
+      border: 1px solid #2a2a3e;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .suggestion:hover { border-color: #7c3aed; color: #c4b5fd; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div>
+    <h1>🤖 My AI Agent</h1>
+    <p>Weather · Calculator · FD · Facts · Web Search</p>
+  </div>
+  <button id="resetBtn" onclick="resetChat()">🔄 New Chat</button>
+
+</header>
+
+<!-- Tools bar -->
+<div class="tools-bar">
+  <span class="tool-badge">🌤️ Weather</span>
+  <span class="tool-badge">🧮 Calculator</span>
+  <span class="tool-badge">💰 FD/Investment</span>
+  <span class="tool-badge">💡 Random Facts</span>
+  <span class="tool-badge">🔍 Web Search</span>
+</div>
+
+<!-- Chat messages -->
+<div id="chat">
+  <!-- Welcome screen -->
+  <div class="welcome" id="welcome">
+    <h2>Hello! Ask me anything 👋</h2>
+    <p>I can help with weather, calculations, FD returns, and real-time web search!</p>
+    <div class="suggestions">
+      <div class="suggestion" onclick="sendSuggestion(this)">What's the weather in Delhi today?</div>
+      <div class="suggestion" onclick="sendSuggestion(this)">FD of 1 lakh at 8% for 10 years?</div>
+      <div class="suggestion" onclick="sendSuggestion(this)">What is the gold rate in India today?</div>
+      <div class="suggestion" onclick="sendSuggestion(this)">Tell me an interesting fact</div>
+    </div>
+  </div>
+</div>
+
+<!-- Input area -->
+<div class="input-area">
+  <textarea id="userInput" placeholder="Ask me anything..." rows="1"
+    onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+  <button id="sendBtn" onclick="sendMessage()">➤</button>
+</div>
+
+<script>
+  // ── Suggestion chips pe click ──
+  function sendSuggestion(el) {
+    document.getElementById('userInput').value = el.textContent;
+    sendMessage();
+  }
+
+  // ── Enter press karo to send (Shift+Enter = new line) ──
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  // ── Textarea auto resize ──
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  // ── Message add karo chat mein ──
+  function addMessage(role, text, toolsUsed = []) {
+    // Welcome message hatao pehli message pe
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.remove();
+
+    const chat = document.getElementById('chat');
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+
+    const emoji = role === 'user' ? '👤' : '🤖';
+
+    // Tool usage dikhao (sirf agent messages mein)
+    let toolsHtml = '';
+    if (toolsUsed.length > 0) {
+      toolsHtml = toolsUsed.map(t =>
+        `<div class="tool-used"><span>🔧 ${t.tool}</span>(${JSON.stringify(t.args)})</div>`
+      ).join('');
+    }
+
+    div.innerHTML = `
+      <div class="avatar">${emoji}</div>
+      <div class="bubble">${escapeHtml(text)}${toolsHtml}</div>
+    `;
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;  // Neeche scroll karo
+    return div;
+  }
+
+  // ── Loading dots dikhao ──
+  function showLoading() {
+    const chat = document.getElementById('chat');
+    const div = document.createElement('div');
+    div.className = 'msg agent loading';
+    div.id = 'loadingMsg';
+    div.innerHTML = `
+      <div class="avatar">🤖</div>
+      <div class="bubble">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    `;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  // ── Loading dots hatao ──
+  function hideLoading() {
+    const el = document.getElementById('loadingMsg');
+    if (el) el.remove();
+  }
+
+  // ── HTML escape (XSS se bachao) ──
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
+  }
+
+  // ── Main send function ──
+  async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const message = input.value.trim();
+    if (!message) return;
+
+    // Input clear karo
+    input.value = '';
+    input.style.height = 'auto';
+
+    // Send button disable karo
+    document.getElementById('sendBtn').disabled = true;
+
+    // User message dikhao
+    addMessage('user', message);
+
+    // Loading dots dikhao
+    showLoading();
+
+    try {
+      // API call karo - POST /chat
+      const response = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message })
+      });
+
+      const data = await response.json();
+
+      // Loading hatao
+      hideLoading();
+
+      // Agent ka jawab dikhao
+      addMessage('agent', data.answer, data.tools_used || []);
+
+    } catch (err) {
+      hideLoading();
+      addMessage('agent', 'Error aaya: ' + err.message);
+    }
+
+    // Send button wapas enable karo
+    document.getElementById('sendBtn').disabled = false;
+    input.focus();
+  }
+
+  // ── Chat reset karo ──
+  async function resetChat() {
+    await fetch('/reset', { method: 'POST' });
+
+    // Chat area clear karo aur welcome wapas dikhao
+    const chat = document.getElementById('chat');
+    chat.innerHTML = `
+      <div class="welcome" id="welcome">
+        <h2>Hello! Ask me anything 👋</h2>
+        <p>I can help with weather, calculations, FD returns, and real-time web search!</p>
+        <div class="suggestions">
+          <div class="suggestion" onclick="sendSuggestion(this)">What's the weather in Delhi today?</div>
+          <div class="suggestion" onclick="sendSuggestion(this)">FD of 1 lakh at 8% for 10 years?</div>
+          <div class="suggestion" onclick="sendSuggestion(this)">What is the gold rate in India today?</div>
+          <div class="suggestion" onclick="sendSuggestion(this)">Tell me an interesting fact</div>
+        </div>
+      </div>
+    `;
+  }
+</script>
+
+</body>
+</html>
